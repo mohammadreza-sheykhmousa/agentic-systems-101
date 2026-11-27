@@ -1,0 +1,6 @@
+.env
+.venv/
+.venv-adk1/
+.venv-adk2/
+**/.venv*/
+__pycache__/
