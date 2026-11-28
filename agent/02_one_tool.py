@@ -14,6 +14,7 @@ def tracker_token():   # we'll improve JWT handling in Phase 2
     r = httpx.post(f"{BASE}/token", data={"username": os.environ["TRACKER_USERNAME"],
                                           "password": os.environ["TRACKER_PASSWORD"]})
     r.raise_for_status()
+    # print("tracker_token:", r.json()["access_token"])
     return r.json()["access_token"]
 
 def list_tasks():

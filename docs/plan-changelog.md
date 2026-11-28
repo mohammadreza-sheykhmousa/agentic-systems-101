@@ -62,3 +62,11 @@ Every deviation from the original roadmap, with the reason and who approved it.
 - ADK adds ~49-76 input tokens per call versus the raw loop (430 vs 381 at step 1; 612 vs 536 at step 2). [Inference] its own agent/instruction text.
 - `InMemorySessionService.create_session` is async.
 - Plan tweak (within-phase, no approval needed): in 1b the tool stays inside the agent file; the shared framework-free `tools/` module is introduced at the start of Phase 2.
+
+## 2026-11-27 - Phase 2 scope decision: read-only tools (approved by Reza)
+
+- Phase 2 tools are **read-only**: Tracker `GET` endpoints plus Open-Meteo weather. The agent *suggests* rescheduling but cannot change data.
+- Write tools (create/update/delete) move to Phase 6 (Guardrails), behind confirmation. Reason: no guardrails exist yet; security posture unchanged from Phase 1.
+- Verified live against the Tracker (test user): token lifetime 30 minutes, no refresh token; bad token -> 401 `{"detail":"Invalid or expired token"}`; missing task -> 404; `/tasks` items have keys `done, due_date, owner_id, title, id`; the Tracker's OpenAPI spec declares **empty response schemas** (`{}`), so response shapes are only discoverable by a live call.
+- Open-Meteo geocoding: a name with no match returns HTTP 200 with no `results` key (not an error). Forecast spec says only `latitude`/`longitude` are required; the docs page claims `timezone` is required with `daily`, but a live call without it returned 200 (GMT).
+- Setup note: the test user has 0 habits, so habit tools need seed data (to be added through the Tracker's own `/docs` page, not by the agent).
