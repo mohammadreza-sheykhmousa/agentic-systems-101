@@ -16,19 +16,22 @@ from dotenv import load_dotenv
 
 load_dotenv(ROOT / ".env")
 
+from google.adk.agents.invocation_context import LlmCallsLimitExceededError
 from google.adk.agents.llm_agent import Agent
+from google.adk.agents.run_config import RunConfig
 from google.adk.models.anthropic_llm import AnthropicLlm
 from google.adk.runners import Runner
 from google.adk.sessions import InMemorySessionService
 from google.genai import types
 
+from tools.config import AGENT_MAX_LLM_CALLS, AGENT_MAX_TOKENS, AGENT_MODEL
 from tools.tracker import get_task, list_habit_entries, list_habits, list_tasks
 from tools.weather import get_weather
 
 TODAY = datetime.date.today().isoformat()  # the model has no clock, so we tell it the date
 
 root_agent = Agent(
-    model=AnthropicLlm(model="claude-haiku-5-5", max_tokens=1024),
+    model=AnthropicLlm(model=AGENT_MODEL, max_tokens=AGENT_MAX_TOKENS),
     name="root_agent",
     instruction=(
         "You are a task and habit assistant for one user. "
@@ -55,20 +58,25 @@ async def ask(svc, runner, n: int, question: str) -> None:
     msg = types.Content(role="user", parts=[types.Part(text=question)])
     tokens_in = tokens_out = model_calls = 0
     print(f"\nQ{n}: {question}")
-    async for ev in runner.run_async(user_id="u1", session_id=sid, new_message=msg):
-        u = ev.usage_metadata
-        if u:
-            model_calls += 1
-            tokens_in += u.prompt_token_count or 0
-            tokens_out += u.candidates_token_count or 0
-        for p in (ev.content.parts if ev.content and ev.content.parts else []):
-            if p.function_call:
-                print(f"   -> call   {p.function_call.name}({dict(p.function_call.args or {})})")
-            elif p.function_response:
-                status = (p.function_response.response or {}).get("status")
-                print(f"   <- result {p.function_response.name}: {status}")
-            elif p.text and ev.is_final_response():
-                print("   ANSWER:", p.text.strip())
+    try:
+        async for ev in runner.run_async(user_id="u1", session_id=sid, new_message=msg,
+                                         run_config=RunConfig(max_llm_calls=AGENT_MAX_LLM_CALLS)):
+            u = ev.usage_metadata
+            if u:
+                model_calls += 1
+                tokens_in += u.prompt_token_count or 0
+                tokens_out += u.candidates_token_count or 0
+            for p in (ev.content.parts if ev.content and ev.content.parts else []):
+                if p.function_call:
+                    print(f"   -> call   {p.function_call.name}({dict(p.function_call.args or {})})")
+                elif p.function_response:
+                    status = (p.function_response.response or {}).get("status")
+                    print(f"   <- result {p.function_response.name}: {status}")
+                elif p.text and ev.is_final_response():
+                    print("   ANSWER:", p.text.strip())
+    except LlmCallsLimitExceededError:
+        # A cost guard, not a safety guard: tools that already ran stay done (matters for Phase 6 write tools).
+        print(f"   STOPPED: more than {AGENT_MAX_LLM_CALLS} model calls for one question.")
     print(f"   [model calls={model_calls}  tokens in={tokens_in} out={tokens_out}]")
 
 

@@ -14,6 +14,8 @@ import os
 
 import httpx
 
+from tools.config import TRACKER_LIST_LIMIT, TRACKER_TIMEOUT_S
+
 _token = None  # cached JWT; lives as long as the program runs
 
 
@@ -25,7 +27,7 @@ def _login() -> str:
     r = httpx.post(
         f"{_base()}/token",
         data={"username": os.environ["TRACKER_USERNAME"], "password": os.environ["TRACKER_PASSWORD"]},
-        timeout=10,
+        timeout=TRACKER_TIMEOUT_S,
     )
     r.raise_for_status()
     return r.json()["access_token"]
@@ -36,7 +38,8 @@ def _request(path: str, params: dict | None) -> httpx.Response:
     if _token is None:
         _token = _login()
     return httpx.get(
-        f"{_base()}{path}", params=params, headers={"Authorization": f"Bearer {_token}"}, timeout=10
+        f"{_base()}{path}", params=params, headers={"Authorization": f"Bearer {_token}"},
+        timeout=TRACKER_TIMEOUT_S,
     )
 
 
@@ -68,7 +71,7 @@ def _get(path: str, params: dict | None = None) -> dict:
         return {"status": "error", "message": "The Tracker could not be reached (is it running?)."}
 
 
-def list_tasks(limit: int = 50) -> dict:
+def list_tasks(limit: int = TRACKER_LIST_LIMIT) -> dict:
     """List the user's tasks from the Task & Habit Tracker.
 
     Each task has an id, title, done (true/false) and due_date (YYYY-MM-DD or null).
