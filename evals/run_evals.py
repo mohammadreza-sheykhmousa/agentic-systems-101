@@ -28,7 +28,7 @@ from google.genai import types
 
 from tools.config import AGENT_MAX_LLM_CALLS, AGENT_MAX_TOKENS
 
-AGENTS = {"05": "05_tools_agent.py", "07": "07_mcp_agent.py"}
+AGENTS = {"05": "05_tools_agent.py", "07": "07_mcp_agent.py", "08": "08_multi_mcp_agent.py"}
 
 
 def load_agent(key: str):
@@ -139,6 +139,10 @@ async def main() -> None:
                     print(f"      why this case exists: {' '.join(case['why'].split())}")
             print()
     finally:
+        # 07 exposes one `toolset`; 08 exposes a TOOLSETS dict of three. Close whatever
+        # the module has, or every run leaks one child process per server.
+        for toolset, _ in getattr(module, "TOOLSETS", {}).values():
+            await toolset.close()
         toolset = getattr(module, "toolset", None)
         if toolset is not None:
             await toolset.close()
