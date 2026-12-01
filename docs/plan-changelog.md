@@ -99,3 +99,26 @@ Every deviation from the original roadmap, with the reason and who approved it.
 **Security posture (NOT changed, pending decision):** adding **ChatGPT** as a host. Verified requirement: ChatGPT does not support stdio and needs a public **HTTPS** Streamable-HTTP endpoint plus **OAuth** (API keys cannot be typed in). That means putting the Tracker on the public internet - it crosses the "deployment only in the last phase" rule and the data-privacy rule. Options put to Reza: (A) skip, (B) short unauthenticated tunnel with throwaway data, (C) do it properly as its own phase after Phase 6. Recommendation: A now, C later. **Reza chose A on 2026-11-30: skip ChatGPT for now, revisit properly after Phase 6.** No tunnel or public exposure has been set up.
 
 **Third-party server caveat to honour when Phase 4 reaches it:** installing one usually means running someone else's code (`npx <package>`) with Reza's permissions - a real supply-chain risk. Pick a reference server from the MCP project itself, read what it does first, keep it read-only.
+
+## 2026-12-01 - Phase 11 expanded: LLM-as-judge, rubric scoring, comprehensive evals
+
+**What changed (requested by Reza):** Phase 11 ("Evals & observability") is no longer a single block. It gets explicit steps, to be built THEN, not now. Phase 4's suite stays deliberately simple.
+
+| Step | What | Why it cannot be done with string matching |
+|---|---|---|
+| 11a | **LLM-as-judge**: a second model scores an answer against written criteria | `evals/cases.yaml` case 4 ("am I on track with my running habit this week?") has NO `contains` check, because "this week" is genuinely ambiguous: 0 of 3 by calendar week, 2 of 3 by rolling 7 days. Both answers are correct. A judge can score "did it state which reading it used?"; `in` cannot. |
+| 11b | **Rubric scoring**: named dimensions with anchored levels, not one pass/fail | We already care about several things at once: factual correctness, honesty about assumptions, no invented data, concision. Collapsing them into one boolean hides WHICH one regressed. |
+| 11c | **Comprehensive suite**: more cases, several runs per case, variance reported, results tracked across commits | One run is one sample. The model is non-deterministic, so a case that passes once is not a passing case. Without variance we cannot tell a real regression from noise. |
+| 11d | **Quality next to cost and latency** | A change that improves answers and triples the bill is not obviously an improvement. The Phase 4 runner already prints model calls and billed tokens; 11d joins them to scores. |
+
+**Why later, not now (approved by Reza):** the Phase 4b suite checks BEHAVIOUR deterministically (which tools were called) for roughly free. That is the cheaper and more reliable half, and it must stay even after a judge exists. A judge is for what deterministic checks cannot express.
+
+**Known risks to handle in 11a, recorded now so they are not forgotten:**
+1. **The judge needs validating.** Score ~20 cases by hand first and check the judge agrees. An unvalidated judge measures the judge, not the agent.
+2. **Known judge biases** [Inference, widely reported]: preferring longer answers, preferring its own style, and position bias when comparing two answers. Randomise order; do not reward length.
+3. **Keep the judge separate from the agent's own model** where possible, or at least a separate call with no shared context, so it is not grading its own reasoning.
+4. **The judge must not see the tool outputs unless the rubric needs them** - otherwise it rewards answers that merely echo the data.
+
+**Cost impact (needs a decision at Phase 11, not now):** today one suite run is ~12 model calls (1-2 cents). 11a adds one judge call per case; 11c multiplies everything by the number of repeats. A 30-case suite judged, run 3 times, is ~180 model calls per run - still cents per run, but easily dollars per week if run on every commit. The $5/month cap was always flagged for revisiting at evals. Decide then: sample instead of running everything, or raise the cap.
+
+**No code written for this entry.** Planning only.
