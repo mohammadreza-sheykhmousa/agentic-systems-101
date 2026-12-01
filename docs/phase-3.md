@@ -52,6 +52,9 @@ Same JSON messages either way; only the delivery channel differs. Verified: `tra
   2. It wraps every MCP tool description in those markers (tool JSON 1890 -> 2425 chars).
 
   The JSON **schemas** themselves are near-identical between the two paths, so the cost is the fencing, not verbosity. This is a prompt-injection defence: in Phase 2 we wrote the docstrings; in Phase 3 they arrive from another program. Those marker strings tokenize badly (all-caps, underscores, brackets), which is why +866 chars costs more than ~250 tokens.
+- **Phase 4d resolved the cost question: MCP changes price, not behaviour.** Both agents scored 6/6 on `evals/cases.yaml`, used 12 model calls, and chose the same tools in every case. Input tokens: 15,795 direct vs 22,323 over MCP (+41%).
+- **The surcharge is per MODEL CALL, not per question** (~500 tokens each: fencing + the security paragraph, re-sent every call). Deltas divided by that case's model calls: 498, 541, 522, 502, 500 - and 633 for the one case holding two tool results, because MCP results arrive as pretty-printed JSON text rather than dicts. So MCP's cost scales with how much the agent PLANS. Phase 7 (fewer model calls) cuts this tax too.
+- Output tokens went the other way (1,575 direct vs 1,434 MCP). One run each, so this is noise, not a finding - the reason Phase 11c adds repeated runs with variance.
 - MCP returns tools **alphabetically**; the Phase 2 list kept our order.
 - A tool result over MCP is a **list of content blocks**, not our dict: `{'content': [{'type':'text','text':'{\n "status": "success", ...'}]}`. Our dict survives as pretty-printed *text*, indentation included.
 - `structured_content` stays empty: a bare `-> dict` annotation is too vague for the SDK to build an `outputSchema`.
