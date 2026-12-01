@@ -70,3 +70,16 @@ Every deviation from the original roadmap, with the reason and who approved it.
 - Verified live against the Tracker (test user): token lifetime 30 minutes, no refresh token; bad token -> 401 `{"detail":"Invalid or expired token"}`; missing task -> 404; `/tasks` items have keys `done, due_date, owner_id, title, id`; the Tracker's OpenAPI spec declares **empty response schemas** (`{}`), so response shapes are only discoverable by a live call.
 - Open-Meteo geocoding: a name with no match returns HTTP 200 with no `results` key (not an error). Forecast spec says only `latitude`/`longitude` are required; the docs page claims `timezone` is required with `daily`, but a live call without it returned 200 (GMT).
 - Setup note: the test user has 0 habits, so habit tools need seed data (to be added through the Tracker's own `/docs` page, not by the agent).
+
+## 2026-11-30 - Phase 3c and 3d deferred
+
+**What changed (requested by Reza):** Phase 3 closes after 3a (MCP server) and 3b (ADK agent over MCP). The planned **3c** (break-it experiments: stdout pollution, missing server, bad command, `tool_filter` typo, a tool that raises) and **3d** (the same server over Streamable HTTP with `TRACKER_PASSWORD` held only by the server) are **deferred, not cancelled**.
+
+**Why:** Reza asked to move to the next phase.
+
+**Consequences:**
+- `mcp_server/02_probe_toolset.py` is committed with the break-it knobs documented in place, so 3c can be run later at $0 with no model.
+- The security prize of 3d - the agent holding only a URL while the server alone holds the Tracker credentials - is **not yet demonstrated**. It should be folded into Phase 6 (guardrails) or Phase 12 (deployment), whichever comes first. Until then the agent process can still read `.env`.
+- One `tool_filter` finding from 3c arrived early and is recorded in `docs/phase-3.md`: a misspelled tool name is silently ignored.
+
+**Cost/security posture:** unchanged. Still read-only, still local, still one dedicated test user.
