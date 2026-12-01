@@ -83,3 +83,19 @@ Every deviation from the original roadmap, with the reason and who approved it.
 - One `tool_filter` finding from 3c arrived early and is recorded in `docs/phase-3.md`: a misspelled tool name is silently ignored.
 
 **Cost/security posture:** unchanged. Still read-only, still local, still one dedicated test user.
+
+## 2026-11-30 (later) - Second host added; consuming an EXTERNAL MCP server added to Phase 4
+
+**What changed (requested by Reza):**
+1. **Claude Code added as a second host** for `mcp_server/tracker_server.py`, stdio, `local` scope (`claude mcp add tracker ...`, verified `Connected`). No code changed - the same file now serves two hosts. This is the demonstration Phase 3 was missing: MCP's payoff is reuse across hosts, not a cheaper single agent.
+2. **Phase 4 gains a step: consume a THIRD-PARTY MCP server** (previously only vaguely "3d"). This is where Phase 3's findings become real rather than theoretical:
+   - the `<<<BEGIN_UNTRUSTED_TOOL_DESCRIPTION>>>` fencing starts guarding text we did not write;
+   - two servers can publish the same tool name -> `tool_name_prefix`;
+   - "high context bloat" [Source: ADK docs] becomes a measured number against the eval suite.
+   Placed in Phase 4 deliberately, so the eval suite exists to measure the damage before we add the risk.
+
+**Security posture (changed, accepted by Reza):** Claude Code sessions in this project can now read the test user's tasks and habits through the MCP server. Read-only, local, dedicated test user, no write tools until Phase 6. Removable with `claude mcp remove tracker`.
+
+**Security posture (NOT changed, pending decision):** adding **ChatGPT** as a host. Verified requirement: ChatGPT does not support stdio and needs a public **HTTPS** Streamable-HTTP endpoint plus **OAuth** (API keys cannot be typed in). That means putting the Tracker on the public internet - it crosses the "deployment only in the last phase" rule and the data-privacy rule. Options put to Reza: (A) skip, (B) short unauthenticated tunnel with throwaway data, (C) do it properly as its own phase after Phase 6. Recommendation: A now, C later. **Reza chose A on 2026-11-30: skip ChatGPT for now, revisit properly after Phase 6.** No tunnel or public exposure has been set up.
+
+**Third-party server caveat to honour when Phase 4 reaches it:** installing one usually means running someone else's code (`npx <package>`) with Reza's permissions - a real supply-chain risk. Pick a reference server from the MCP project itself, read what it does first, keep it read-only.
