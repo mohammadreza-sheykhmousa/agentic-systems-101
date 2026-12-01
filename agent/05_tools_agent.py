@@ -97,4 +97,7 @@ async def main() -> None:
         await ask(svc, runner, n, q)
 
 
-asyncio.run(main())
+# The guard matters: without it, `import 05_tools_agent` from the eval runner would
+# RUN the three demo questions. With it, the file is both a script and a module.
+if __name__ == "__main__":
+    asyncio.run(main())

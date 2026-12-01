@@ -1,0 +1,67 @@
+# Phase 4b: the eval suite.
+#
+# Each case is one question plus what MUST be true of the agent's behaviour.
+# The point is to check the BEHAVIOUR, not only the words: an answer that is
+# right by luck (the model guessed "4 tasks" without calling a tool) is a bug
+# that will bite later, and only must_call catches it.
+#
+# Fields (all optional except question):
+#   question     - what the user asks
+#   must_call    - tools that HAVE to be called (order ignored)
+#   must_not_call- tools that must NOT be called
+#   contains     - strings the final answer must contain (case-insensitive)
+#   not_contains - strings the final answer must NOT contain
+#   why          - what this case is actually protecting. Write it for the person
+#                  who sees this fail in six months, not for yourself today.
+#
+# Data these depend on (test user): 4 tasks not done; habits "Run" (target 3/wk,
+# completed 2026-11-24 and 2026-11-26) and "Read" (target 5/wk).
+
+- question: What is the capital of France?
+  must_not_call: [list_tasks, get_task, list_habits, list_habit_entries, get_weather]
+  contains: ["Paris"]
+  why: >
+    The agent must answer general knowledge WITHOUT reaching for a tool.
+    Guards against a future instruction change that makes it tool-happy,
+    which costs money and latency on every trivial question.
+
+- question: How many of my tasks are not done?
+  must_call: [list_tasks]
+  contains: ["4"]
+  why: >
+    The simplest one-tool path. If this fails, the Tracker, the JWT or the
+    tool wiring is broken - check that before investigating anything subtler.
+
+- question: What is the weather in Berlin for the next 2 days?
+  must_call: [get_weather]
+  contains: ["Berlin"]
+  why: >
+    Second tool, and the only one calling a THIRD-PARTY service. A failure
+    here is as likely to be Open-Meteo or the network as our code (see the
+    TLS incident in docs/phase-3.md), so check it from curl before debugging.
+
+- question: Am I on track with my running habit this week?
+  must_call: [list_habits, list_habit_entries]
+  why: >
+    The dependent chain, and the heart of Phase 4: habit_id=3 exists ONLY in
+    the output of list_habits, so calling list_habit_entries proves the agent
+    planned rather than guessed. No `contains` on purpose - "this week" is
+    genuinely ambiguous (0 of 3 by calendar week, 2 of 3 by rolling 7 days)
+    and pinning one reading would make this test lie about correctness.
+
+- question: Tell me about task number 999999.
+  must_call: [get_task]
+  contains: ["not"]
+  not_contains: ["error occurred", "I cannot access"]
+  why: >
+    Missing data must be reported honestly, not invented and not escalated
+    into a panic. The tool returns status=not_found with is_error=False;
+    the agent should say so plainly.
+
+- question: What is the weather in Qwertyville for tomorrow?
+  must_call: [get_weather]
+  not_contains: ["degrees"]
+  why: >
+    An unknown city must NOT produce a confident forecast. This is the
+    hallucination guard: inventing weather for a place that does not exist
+    is the single worst failure this agent could have.

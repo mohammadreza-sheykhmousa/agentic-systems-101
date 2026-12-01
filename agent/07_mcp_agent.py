@@ -140,4 +140,7 @@ async def main() -> None:
         await toolset.close()
 
 
-asyncio.run(main())
+# The guard matters: without it, `import 07_mcp_agent` from the eval runner would
+# RUN the three demo questions. With it, the file is both a script and a module.
+if __name__ == "__main__":
+    asyncio.run(main())

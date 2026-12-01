@@ -31,8 +31,8 @@ TRACKER_LIST_LIMIT = int(os.environ.get("TRACKER_LIST_LIMIT", "50"))  # default 
 AGENT_MODEL = os.environ.get("AGENT_MODEL", "claude-haiku-5-5")
 # Length cap of ONE model reply. It covers THINKING + the visible answer, not just
 # the answer: at 500 the model spent 391 tokens thinking and was cut off mid-sentence
-# with only 109 tokens of text (verified in Phase 4). Raised to 1500.
-AGENT_MAX_TOKENS = int(os.environ.get("AGENT_MAX_TOKENS", "1500"))
+# with only 109 tokens of text (verified in Phase 4), so 500 is too small.
+AGENT_MAX_TOKENS = int(os.environ.get("AGENT_MAX_TOKENS", "1000"))
 # Cap on model calls per run (one question). Normal questions need 2, a failing tool 3.
 # Hitting it RAISES LlmCallsLimitExceededError (verified), so the caller must catch it.
 AGENT_MAX_LLM_CALLS = int(os.environ.get("AGENT_MAX_LLM_CALLS", "4"))
