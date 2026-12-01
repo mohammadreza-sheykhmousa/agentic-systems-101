@@ -92,7 +92,8 @@ async def ask(svc, runner, n: int, question: str) -> None:
     sid = f"s{n}"
     await svc.create_session(app_name="tracker", user_id="u1", session_id=sid)
     msg = types.Content(role="user", parts=[types.Part(text=question)])
-    tokens_in = tokens_out = model_calls = 0
+    tokens_in = tokens_out = tokens_think = model_calls = 0
+    truncated = False
     print(f"\nQ{n}: {question}")
     try:
         async for ev in runner.run_async(user_id="u1", session_id=sid, new_message=msg,
@@ -102,6 +103,12 @@ async def ask(svc, runner, n: int, question: str) -> None:
                 model_calls += 1
                 tokens_in += u.prompt_token_count or 0
                 tokens_out += u.candidates_token_count or 0
+                # Thinking tokens are BILLED as output and count against max_tokens,
+                # but they are not in candidates_token_count. Miss them and your
+                # cost report is wrong and truncation looks inexplicable.
+                tokens_think += getattr(u, "thoughts_token_count", 0) or 0
+            if str(getattr(ev, "finish_reason", "")).endswith("MAX_TOKENS"):
+                truncated = True
             for p in (ev.content.parts if ev.content and ev.content.parts else []):
                 if p.function_call:
                     print(f"   -> call   {p.function_call.name}({dict(p.function_call.args or {})})")
@@ -115,7 +122,10 @@ async def ask(svc, runner, n: int, question: str) -> None:
                     print("   ANSWER:", p.text.strip())
     except LlmCallsLimitExceededError:
         print(f"   STOPPED: more than {AGENT_MAX_LLM_CALLS} model calls for one question.")
-    print(f"   [model calls={model_calls}  tokens in={tokens_in} out={tokens_out}]")
+    if truncated:
+        print(f"   !! answer CUT OFF: hit max_tokens ({AGENT_MAX_TOKENS}). Thinking + answer must fit.")
+    print(f"   [model calls={model_calls}  tokens in={tokens_in} "
+          f"out={tokens_out} thinking={tokens_think} billed_out={tokens_out + tokens_think}]")
 
 
 async def main() -> None:

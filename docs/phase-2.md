@@ -49,6 +49,8 @@ flowchart LR
 ## Cost (cached Haiku 5.5 rates, confirm on the live pricing page)
 About $0.0001-$0.0005 per question. The whole 3-question demo was about $0.001.
 
+**Correction (Phase 4):** these figures are UNDER-stated. They counted only `candidates_token_count` and missed `thoughts_token_count` - thinking tokens, which are billed as output. Measured on one call: 391 thinking vs 109 visible, so real output was about 3.5x what was reported. See `docs/pattern-cheatsheet.md`.
+
 ## Open questions / carried forward
 1. The model, not our code, decides to retry a failing tool. Cap the loop in Phase 4 (`max_llm_calls`, default 500).
 2. Tool-menu tax grows with every tool. Revisit with `tool_filter` (Phase 3 MCP / Phase 6).

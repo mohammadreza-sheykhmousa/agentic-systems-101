@@ -26,7 +26,7 @@ def list_tasks() -> dict:
         return {"status": "error", "message": str(e)}       
     
 root_agent = Agent(
-    model=AnthropicLlm(model="claude-haiku-5-5", max_tokens=1024),
+    model=AnthropicLlm(model="claude-haiku-5-5", max_tokens=500),
     name="root_agent",
     instruction="You are a task assistant. Use your tools to answer questions about the user's tasks.",
     tools=[list_tasks],
